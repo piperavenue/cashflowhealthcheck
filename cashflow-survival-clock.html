@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Business Cashflow Survival Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,700;1,300&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red: #E8272A;
+    --amber: #F5A623;
+    --green: #1DB954;
+    --dark: #0A0A0A;
+    --surface: #111111;
+    --surface2: #1A1A1A;
+    --border: #2A2A2A;
+    --text: #F0EDE8;
+    --muted: #666;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--dark);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(232,39,42,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(232,39,42,0.025) 1px, transparent 1px);
+    background-size: 44px 44px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .container { max-width: 920px; margin: 0 auto; padding: 40px 24px 80px; position: relative; z-index: 1; }
+
+  .ticker { background: var(--red); padding: 10px 0; overflow: hidden; margin-bottom: 40px; }
+  .ticker-inner { display: flex; white-space: nowrap; animation: ticker 35s linear infinite; }
+  .ticker-item { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase; color: rgba(255,255,255,0.9); padding: 0 40px; display: flex; align-items: center; gap: 20px; }
+  .ticker-dot { display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: rgba(255,255,255,0.5); flex-shrink: 0; }
+  @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+  .header { text-align: center; margin-bottom: 48px; }
+  .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--red); margin-bottom: 16px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .eyebrow::before, .eyebrow::after { content: ''; display: inline-block; width: 40px; height: 1px; background: var(--red); opacity: 0.5; }
+  h1 { font-family: 'Bebas Neue', sans-serif; font-size: clamp(48px, 8vw, 80px); line-height: 0.95; letter-spacing: 0.02em; margin-bottom: 16px; }
+  h1 span { color: var(--red); }
+  .subtitle { font-size: 15px; color: var(--muted); font-weight: 300; max-width: 540px; margin: 0 auto; line-height: 1.7; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 2px; padding: 36px 40px; margin-bottom: 20px; position: relative; }
+  .card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, var(--red), transparent); }
+  .card-title { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.25em; text-transform: uppercase; color: var(--muted); margin-bottom: 28px; display: flex; align-items: center; gap: 12px; }
+  .card-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .fields-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .field { display: flex; flex-direction: column; gap: 8px; }
+  .field.full { grid-column: 1 / -1; }
+  label { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 500; display: flex; align-items: center; gap: 6px; }
+  .input-wrap { position: relative; }
+  .prefix { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-family: 'JetBrains Mono', monospace; font-size: 14px; color: var(--muted); pointer-events: none; z-index: 1; }
+  .suffix { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); pointer-events: none; letter-spacing: 0.05em; }
+  input[type="number"], select {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 2px;
+    padding: 13px 44px 13px 32px; font-family: 'JetBrains Mono', monospace; font-size: 15px;
+    color: var(--text); outline: none; transition: border-color 0.2s, background 0.2s;
+    -webkit-appearance: none; appearance: none;
+  }
+  input[type="number"]:focus, select:focus { border-color: rgba(232,39,42,0.6); background: rgba(232,39,42,0.03); }
+  input[type="number"]::-webkit-inner-spin-button { display: none; }
+  select { padding-left: 16px; cursor: pointer; }
+  .hint { font-size: 11px; color: var(--muted); opacity: 0.6; line-height: 1.5; }
+  .section-divider { grid-column: 1 / -1; border-top: 1px solid var(--border); padding-top: 20px; margin-top: 8px; }
+  .section-divider-label { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(232,39,42,0.55); margin-bottom: 16px; }
+
+  .calc-btn { width: 100%; background: var(--red); color: white; border: none; border-radius: 2px; padding: 18px 32px; font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 0.1em; cursor: pointer; transition: all 0.2s; margin-top: 12px; }
+  .calc-btn:hover { box-shadow: 0 6px 28px rgba(232,39,42,0.35); transform: translateY(-1px); }
+  .calc-btn:active { transform: scale(0.99); }
+
+  #results { display: none; animation: slideUp 0.5s ease forwards; }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+
+  .survival-hero { background: var(--surface); border: 1px solid var(--border); border-radius: 2px; padding: 40px; text-align: center; margin-bottom: 20px; position: relative; overflow: hidden; }
+  .survival-hero.red-glow::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 20%, rgba(232,39,42,0.1) 0%, transparent 65%); pointer-events: none; }
+  .survival-hero.amber-glow::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 20%, rgba(245,166,35,0.08) 0%, transparent 65%); pointer-events: none; }
+  .survival-hero.green-glow::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 20%, rgba(29,185,84,0.07) 0%, transparent 65%); pointer-events: none; }
+  .survival-label { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+  .survival-days { font-family: 'Bebas Neue', sans-serif; font-size: clamp(80px, 14vw, 136px); line-height: 0.88; letter-spacing: 0.02em; margin-bottom: 6px; transition: color 0.4s; position: relative; z-index: 1; }
+  .survival-days.red { color: var(--red); }
+  .survival-days.amber { color: var(--amber); }
+  .survival-days.green { color: var(--green); }
+  .survival-unit { font-size: 13px; color: var(--muted); font-weight: 300; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 20px; position: relative; z-index: 1; }
+
+  .risk-bar-wrap { margin: 16px auto; max-width: 500px; position: relative; z-index: 1; }
+  .risk-bar-labels { display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; }
+  .risk-bar-track { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .risk-bar-fill { height: 100%; border-radius: 3px; transition: width 1.2s cubic-bezier(0.4,0,0.2,1); width: 0%; }
+  .risk-bar-fill.red { background: linear-gradient(90deg, var(--amber), var(--red)); }
+  .risk-bar-fill.amber { background: linear-gradient(90deg, var(--green), var(--amber)); }
+  .risk-bar-fill.green { background: linear-gradient(90deg, #0a9e3f, var(--green)); }
+
+  .countdown-wrapper { margin: 24px 0 8px; position: relative; z-index: 1; }
+  .countdown-label { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.25em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+  .countdown-timer { display: flex; justify-content: center; gap: 4px; align-items: flex-start; }
+  .time-unit { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .time-digit { font-family: 'JetBrains Mono', monospace; font-size: clamp(26px, 4.5vw, 42px); font-weight: 700; background: var(--surface2); border: 1px solid var(--border); padding: 10px 12px; border-radius: 2px; min-width: 62px; text-align: center; line-height: 1; transition: color 0.3s, border-color 0.3s; }
+  .time-digit.red { color: var(--red); border-color: rgba(232,39,42,0.25); }
+  .time-digit.amber { color: var(--amber); border-color: rgba(245,166,35,0.25); }
+  .time-digit.green { color: var(--green); border-color: rgba(29,185,84,0.25); }
+  .time-label { font-size: 9px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+  .time-sep { font-family: 'JetBrains Mono', monospace; font-size: 30px; font-weight: 700; color: var(--muted); opacity: 0.35; padding-top: 8px; animation: blink 1s step-end infinite; }
+  @keyframes blink { 0%,100% { opacity: 0.35; } 50% { opacity: 0; } }
+  .deadline-date { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted); margin-top: 14px; }
+  .deadline-date span { font-weight: 700; color: var(--text); }
+  .urgency-msg { font-family: 'JetBrains Mono', monospace; font-size: 11px; text-align: center; letter-spacing: 0.06em; margin-top: 10px; animation: flash 2.2s ease infinite; }
+  @keyframes flash { 0%,100% { opacity: 1; } 50% { opacity: 0.45; } }
+
+  .wc-card { background: var(--surface); border: 1px solid var(--border); border-radius: 2px; margin-bottom: 20px; overflow: hidden; }
+  .wc-card .card-title { padding: 24px 28px 0; margin-bottom: 20px; }
+  .wc-rows { padding: 0 28px 24px; }
+  .wc-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .wc-row:last-child { border-bottom: none; padding-top: 16px; margin-top: 4px; }
+  .wc-row-label { color: #999; line-height: 1.4; }
+  .wc-row-sublabel { font-size: 10px; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-top: 2px; opacity: 0.7; }
+  .wc-row-val { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 600; flex-shrink: 0; margin-left: 16px; }
+  .wc-row-val.neg { color: var(--red); }
+  .wc-row-val.pos { color: var(--green); }
+  .wc-row-val.warn { color: var(--amber); }
+  .wc-row-val.neutral { color: var(--text); }
+  .wc-total-label { color: var(--text); font-weight: 600; font-size: 14px; }
+  .wc-total-val { font-size: 17px !important; }
+
+  .metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+  .metric { background: var(--surface); border: 1px solid var(--border); border-radius: 2px; padding: 18px 16px; }
+  .metric-label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; font-family: 'JetBrains Mono', monospace; }
+  .metric-value { font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 700; line-height: 1; }
+  .metric-value.pos { color: var(--green); }
+  .metric-value.neg { color: var(--red); }
+  .metric-value.warn { color: var(--amber); }
+  .metric-value.neutral { color: var(--text); }
+  .metric-value.red { color: var(--red); }
+  .metric-value.amber { color: var(--amber); }
+  .metric-value.green { color: var(--green); }
+  .metric-context { font-size: 10px; color: var(--muted); margin-top: 5px; line-height: 1.4; }
+
+  .scenario-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+  .scenario-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 2px; padding: 20px 16px; text-align: center; }
+  .scenario-label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-bottom: 8px; }
+  .scenario-days { font-family: 'Bebas Neue', sans-serif; font-size: 38px; letter-spacing: 0.05em; margin-bottom: 4px; line-height: 1; }
+  .scenario-note { font-size: 10px; color: var(--muted); line-height: 1.5; font-family: 'JetBrains Mono', monospace; }
+
+  .rec-card { border-radius: 2px; padding: 32px 36px; margin-bottom: 20px; border: 1px solid; position: relative; }
+  .rec-card::before { content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; }
+  .rec-card.defensive { background: rgba(29,185,84,0.04); border-color: rgba(29,185,84,0.18); }
+  .rec-card.defensive::before { background: var(--green); }
+  .rec-card.strategic { background: rgba(245,166,35,0.04); border-color: rgba(245,166,35,0.18); }
+  .rec-card.strategic::before { background: var(--amber); }
+  .rec-card.aggressive { background: rgba(232,39,42,0.04); border-color: rgba(232,39,42,0.18); }
+  .rec-card.aggressive::before { background: var(--red); }
+  .rec-badge { display: inline-flex; align-items: center; gap: 8px; font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; padding: 5px 12px; border-radius: 1px; margin-bottom: 16px; font-weight: 700; }
+  .rec-badge.defensive { background: rgba(29,185,84,0.12); color: var(--green); }
+  .rec-badge.strategic { background: rgba(245,166,35,0.12); color: var(--amber); }
+  .rec-badge.aggressive { background: rgba(232,39,42,0.12); color: var(--red); }
+  .rec-headline { font-family: 'Bebas Neue', sans-serif; font-size: 30px; letter-spacing: 0.04em; margin-bottom: 12px; line-height: 1.05; }
+  .rec-body { font-size: 14px; line-height: 1.75; color: #999; max-width: 640px; }
+  .rec-body strong { color: var(--text); font-weight: 500; }
+  .insight-box { background: var(--surface2); border: 1px solid var(--border); border-left: 3px solid var(--amber); padding: 14px 18px; margin-top: 16px; border-radius: 0 2px 2px 0; font-size: 13px; color: #999; line-height: 1.65; }
+  .insight-box strong { color: var(--amber); }
+
+  .cta-section { background: var(--surface); border: 1px solid var(--border); border-radius: 2px; padding: 48px 40px; text-align: center; position: relative; overflow: hidden; margin-bottom: 20px; }
+  .cta-section::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--red), transparent); }
+  .cta-pulse { width: 54px; height: 54px; border-radius: 50%; background: rgba(232,39,42,0.1); border: 1px solid rgba(232,39,42,0.3); display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 22px; animation: pulse 2.2s ease infinite; }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(232,39,42,0.3); } 50% { box-shadow: 0 0 0 14px rgba(232,39,42,0); } }
+  .cta-headline { font-family: 'Bebas Neue', sans-serif; font-size: clamp(28px, 5vw, 46px); letter-spacing: 0.03em; margin-bottom: 12px; line-height: 1; }
+  .cta-sub { font-size: 15px; color: var(--muted); max-width: 500px; margin: 0 auto 28px; line-height: 1.65; font-weight: 300; }
+  .cta-sub strong { color: var(--text); font-weight: 500; }
+  .cta-btn { display: inline-block; background: var(--red); color: white; text-decoration: none; padding: 18px 44px; font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: 0.12em; border-radius: 2px; cursor: pointer; transition: all 0.2s; border: none; position: relative; }
+  .cta-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(232,39,42,0.35); }
+  .cta-small { display: block; font-size: 11px; color: var(--muted); margin-top: 14px; letter-spacing: 0.05em; }
+
+  .sep { display: flex; align-items: center; gap: 16px; margin: 28px 0; color: var(--muted); font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; }
+  .sep::before, .sep::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .info-icon { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--muted); font-size: 9px; color: var(--muted); cursor: help; font-style: normal; flex-shrink: 0; position: relative; }
+  .info-icon:hover::after { content: attr(data-tip); position: absolute; bottom: 125%; left: 50%; transform: translateX(-50%); background: #1e1e1e; border: 1px solid #333; color: #ccc; padding: 8px 12px; border-radius: 2px; font-size: 11px; line-height: 1.5; white-space: normal; width: 230px; z-index: 100; pointer-events: none; font-style: normal; font-family: 'DM Sans', sans-serif; letter-spacing: 0; text-transform: none; font-weight: 400; }
+
+  .disclaimer { font-size: 11px; color: var(--muted); opacity: 0.45; text-align: center; line-height: 1.6; margin-top: 40px; max-width: 620px; margin-left: auto; margin-right: auto; }
+
+  @media(max-width: 640px) {
+    .fields-grid { grid-template-columns: 1fr; }
+    .metrics-grid { grid-template-columns: 1fr 1fr; }
+    .scenario-cards { grid-template-columns: 1fr; }
+    .card, .wc-card .card-title { padding: 24px 20px; }
+    .wc-card .card-title { padding: 20px 20px 0; }
+    .wc-rows { padding: 0 20px 20px; }
+    .cta-section { padding: 36px 24px; }
+    .rec-card { padding: 24px 20px; }
+    .time-digit { min-width: 50px; font-size: 22px; padding: 8px 8px; }
+    .time-sep { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="ticker">
+  <div class="ticker-inner" id="tickerInner"></div>
+</div>
+
+<div class="container">
+
+  <div class="header">
+    <div class="eyebrow">Free Business Cashflow Diagnostic</div>
+    <h1>How Long Would<br>Your Business <span>Survive</span>?</h1>
+    <p class="subtitle">Your bank balance doesn't tell the full story. Cash tied up in WIP, slow debtors, and imminent creditor payments can make a healthy-looking business far more fragile than it appears. Find your real survival window in 60 seconds.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Enter Your Business Numbers</div>
+    <div class="fields-grid">
+
+      <div class="field">
+        <label>Monthly Revenue (Invoiced) <i class="info-icon" data-tip="Total revenue you invoice per month — not what's arrived in your bank. This is what you bill before waiting to be paid.">i</i></label>
+        <div class="input-wrap">
+          <span class="prefix">$</span>
+          <input type="number" id="revenue" placeholder="85,000" min="0">
+        </div>
+        <span class="hint">Average across last 3 months</span>
+      </div>
+
+      <div class="field">
+        <label>Monthly Fixed Expenses <i class="info-icon" data-tip="Costs paid regardless of revenue: rent, payroll, loan repayments, insurance, software. These don't stop when revenue dips.">i</i></label>
+        <div class="input-wrap">
+          <span class="prefix">$</span>
+          <input type="number" id="fixedExpenses" placeholder="42,000" min="0">
+        </div>
+        <span class="hint">Rent, payroll, loans, subscriptions</span>
+      </div>
+
+      <div class="field">
+        <label>Monthly Variable Expenses <i class="info-icon" data-tip="Costs that scale with activity: materials, subcontractors, job-specific costs, freight. These move roughly in line with revenue.">i</i></label>
+        <div class="input-wrap">
+          <span class="prefix">$</span>
+          <input type="number" id="varExpenses" placeholder="18,000" min="0">
+        </div>
+        <span class="hint">Stock, materials, contractors, job costs</span>
+      </div>
+
+      <div class="field">
+        <label>Cash in Bank Today <i class="info-icon" data-tip="What's actually sitting in your operating account right now. The only truly liquid number. Do not include term deposits, loan offset accounts, or money already committed to pay suppliers.">i</i></label>
+        <div class="input-wrap">
+          <span class="prefix">$</span>
+          <input type="number" id="cashReserve" placeholder="25,000" min="0">
+        </div>
+        <span class="hint">Your live operating account balance</span>
+      </div>
+
+      <!-- DEBTORS -->
+      <div class="section-divider">
+        <div class="section-divider-label">Debtors &amp; Receivables</div>
+      </div>
+
+      <div class="field">
+        <label>Outstanding Receivables <i class="info-icon" data-tip="Total unpaid invoices currently owed to you. This is real money — but it is NOT cash until collected. It cannot pay wages, rent, or suppliers today.">i</i></label>
+        <div class="input-wrap">
+          <span class="prefix">$</span>
+          <input type="number" id="receivables" placeholder="32,000" min="0">
+        </div>
+        <span class="hint">Total unpaid invoices currently outstanding</span>
+      </div>
+
+      <div class="field">
+        <label>Average Debtor Days <i class="info-icon" data-tip="How long after invoicing before your customers actually pay. 30 days = paid within the month. 60+ days means your cash is locked for 2 months after completing the work.">i</i></label>
+        <div class="input-wrap">
+          <span class="prefix">&nbsp;</span>
+          <input type="number" id="debtorDays" placeholder="35" min="0" max="180">
+          <span class="suffix">days</span>
+        </div>
+        <span class="hint">Time from invoice to payment received</span>
+      </div>
+
+      <!-- CREDITORS -->
+      <div class="section-divider">
+        <div class="section-divider-label">Creditors &amp; Payables</div>
+      </div>
+
+      <div class="field">
+        <label>Outstanding Payables <i class="info-icon" data-tip="What you currently owe to suppliers and subcontractors. This is a committed outflow — real cash that must leave your account. It directly reduces your usable bank balance.">i</i></label>
+        <div class="input-wrap">
+          <span class="prefix">$</span>
+          <input type="number" id="payables" placeholder="18,000" min="0">
+        </div>
+        <span class="hint">Total supplier invoices currently unpaid</span>
+      </div>
+
+      <div class="field">
+        <label>Average Creditor Terms <i class="info-icon" data-tip="How many days your suppliers give you to pay. If you pay in 14 days but your customers pay in 45 days, you are personally funding a 31-day gap on every dollar of revenue.">i</i></label>
+        <div class="input-wrap">
+          <span class="prefix">&nbsp;</span>
+          <input type="number" id="creditorDays" placeholder="30" min="0" max="120">
+          <span class="suffix">days</span>
+        </div>
+        <span class="hint">Days until you must pay your suppliers</span>
+      </div>
+
+      <!-- WIP -->
+      <div class="section-divider">
+        <div class="section-divider-label">Work In Progress &amp; Project Cycle</div>
+      </div>
+
+      <div class="field">
+        <label>WIP / Unbilled Work Value <i class="info-icon" data-tip="The cost of work you have started or completed but not yet invoiced. Labour, materials, and time already spent — real cash already out the door with zero revenue received yet. This money is locked until you invoice and collect.">i</i></label>
+        <div class="input-wrap">
+          <span class="prefix">$</span>
+          <input type="number" id="wipValue" placeholder="28,000" min="0">
+        </div>
+        <span class="hint">Costs incurred on jobs not yet invoiced</span>
+      </div>
+
+      <div class="field">
+        <label>Start-to-Payment Cycle <i class="info-icon" data-tip="Total days from when you start work (and begin spending cash) to when you receive payment. This includes production time + invoice terms. The longer this is, the more cash is permanently tied up funding work in progress.">i</i></label>
+        <div class="input-wrap">
+          <span class="prefix">&nbsp;</span>
+          <input type="number" id="wipCycle" placeholder="45" min="0" max="180">
+          <span class="suffix">days</span>
+        </div>
+        <span class="hint">Days from starting work to receiving payment</span>
+      </div>
+
+      <!-- REVENUE TYPE -->
+      <div class="section-divider">
+        <div class="section-divider-label">Revenue Predictability</div>
+      </div>
+
+      <div class="field full">
+        <label>How Predictable Is Your Revenue? <i class="info-icon" data-tip="Stable = contracts, retainers, subscriptions — you know what's coming next month. Moderate = mix of regular and one-off. Volatile = tender-based, seasonal, or project-dependent — revenue can swing sharply month to month.">i</i></label>
+        <select id="revType">
+          <option value="stable">Stable — Contracts, retainers, subscriptions</option>
+          <option value="moderate" selected>Moderate — Mix of recurring and ad-hoc work</option>
+          <option value="volatile">Volatile — Project-based, seasonal, or tender-dependent</option>
+        </select>
+        <span class="hint">Affects how we stress-test your revenue in downside scenarios</span>
+      </div>
+
+    </div>
+    <button class="calc-btn" onclick="calculate()">CALCULATE MY SURVIVAL RUNWAY →</button>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results">
+
+    <!-- Hero countdown -->
+    <div class="survival-hero" id="survivalHero">
+      <div class="survival-label">Cashflow Survival Window</div>
+      <div class="survival-days" id="survivalDaysDisplay">—</div>
+      <div class="survival-unit">Days Until Critical Cashflow Failure</div>
+
+      <div class="risk-bar-wrap">
+        <div class="risk-bar-labels">
+          <span>Low</span><span>Moderate</span><span>Elevated</span><span>High</span><span>Critical</span>
+        </div>
+        <div class="risk-bar-track">
+          <div class="risk-bar-fill" id="riskBarFill"></div>
+        </div>
+      </div>
+
+      <div class="countdown-wrapper">
+        <div class="countdown-label">⚠ Live Countdown to Critical Threshold</div>
+        <div class="countdown-timer">
+          <div class="time-unit">
+            <div class="time-digit" id="timerDays">000</div>
+            <div class="time-label">Days</div>
+          </div>
+          <div class="time-sep">:</div>
+          <div class="time-unit">
+            <div class="time-digit" id="timerHours">00</div>
+            <div class="time-label">Hours</div>
+          </div>
+          <div class="time-sep">:</div>
+          <div class="time-unit">
+            <div class="time-digit" id="timerMins">00</div>
+            <div class="time-label">Mins</div>
+          </div>
+          <div class="time-sep">:</div>
+          <div class="time-unit">
+            <div class="time-digit" id="timerSecs">00</div>
+            <div class="time-label">Secs</div>
+          </div>
+        </div>
+        <div class="deadline-date" id="deadlineDate"></div>
+        <div class="urgency-msg" id="urgencyMsg"></div>
+      </div>
+    </div>
+
+    <!-- Working capital breakdown -->
+    <div class="wc-card">
+      <div class="card-title" style="padding: 28px 28px 0; margin-bottom:20px;">Working Capital Position — Where Your Cash Actually Is</div>
+      <div class="wc-rows" id="wcRows"></div>
+    </div>
+
+    <!-- Key metrics -->
+    <div class="metrics-grid" id="metricsGrid"></div>
+
+    <!-- Stress scenarios -->
+    <div class="card">
+      <div class="card-title">Stress Test — Revenue Downside Scenarios</div>
+      <p style="font-size:13px; color:var(--muted); line-height:1.65; margin-bottom:4px;">How does your survival window change if revenue drops? All scenarios use your actual working capital position — not just bank balance.</p>
+      <div class="scenario-cards" id="scenarioCards"></div>
+    </div>
+
+    <!-- PDF Download CTA -->
+    <div class="download-cta">
+      <div class="download-inner">
+        <div class="download-icon">📥</div>
+        <div class="download-text">
+          <div class="download-eyebrow">FREE GUIDE</div>
+          <div class="download-title">The 4 Levers to Improve Cash at Bank</div>
+          <div class="download-sub">Cashflow acceleration strategies for growing businesses — compress your conversion cycle and unlock capital without a single new sale.</div>
+        </div>
+        <a href="4_levers_cashflow.pdf" download="4_Levers_Improve_Cash_at_Bank.pdf" class="download-btn">
+          DOWNLOAD FREE →
+        </a>
+      </div>
+    </div>
+
+    <!-- Recommendation -->
+    <div id="recCard"></div>
+
+    <div class="sep">Why This Matters Right Now</div>
+
+    <!-- CTA -->
+    <div class="cta-section">
+      <div class="cta-pulse">📞</div>
+      <div class="cta-headline" id="ctaHeadline">Don't Wait Until You Need It</div>
+      <p class="cta-sub" id="ctaSub"></p>
+      <a href="https://generatefinancegroup.com.au/contact" class="cta-btn" target="_blank">
+        CHECK MY COVERAGE OPTIONS →
+      </a>
+      <span class="cta-small">Free 20-min strategy call · No obligation · Takes 2 minutes to book</span>
+    </div>
+
+  </div>
+
+  <p class="disclaimer">This tool provides indicative estimates based on figures entered and is for educational purposes only. It does not constitute financial advice. Results assume stable current conditions and do not account for tax obligations, loan covenants, or other off-balance-sheet liabilities. Always consult a qualified financial professional before making financing decisions.</p>
+
+</div>
+
+<script>
+  // Ticker tape
+  const msgs = [
+    "60% of small businesses fail due to cashflow — not profitability",
+    "The average Australian SME has less than 30 days of real liquid cash",
+    "Lenders assess your numbers at application — not when you're in crisis",
+    "WIP and slow debtors are the silent killers of small business cashflow",
+    "A pre-approved credit line costs nothing until you draw on it",
+    "Most business owners overestimate their true liquid cash position",
+    "Paying creditors in 14 days but collecting in 45 creates a permanent funding gap",
+  ];
+  let t = '';
+  for (let i = 0; i < 2; i++) msgs.forEach(m => {
+    t += `<div class="ticker-item"><span class="ticker-dot"></span>${m}</div>`;
+  });
+  document.getElementById('tickerInner').innerHTML = t;
+
+  let countdownInterval = null;
+
+  // ── Formatting ──────────────────────────────────────────────────────────────
+  function fmt(n) {
+    const abs = Math.abs(n);
+    const sign = n < 0 ? '−$' : '$';
+    if (abs >= 1000000) return sign + (abs / 1000000).toFixed(2) + 'M';
+    if (abs >= 1000)    return sign + (abs / 1000).toFixed(1) + 'k';
+    return sign + Math.round(abs).toLocaleString();
+  }
+
+  // ── Read inputs ─────────────────────────────────────────────────────────────
+  function getInputs() {
+    return {
+      revenue:      parseFloat(document.getElementById('revenue').value)      || 0,
+      fixed:        parseFloat(document.getElementById('fixedExpenses').value) || 0,
+      variable:     parseFloat(document.getElementById('varExpenses').value)   || 0,
+      cash:         parseFloat(document.getElementById('cashReserve').value)   || 0,
+      receivables:  parseFloat(document.getElementById('receivables').value)   || 0,
+      debtorDays:   parseFloat(document.getElementById('debtorDays').value)    || 30,
+      payables:     parseFloat(document.getElementById('payables').value)      || 0,
+      creditorDays: parseFloat(document.getElementById('creditorDays').value)  || 30,
+      wipValue:     parseFloat(document.getElementById('wipValue').value)      || 0,
+      wipCycle:     parseFloat(document.getElementById('wipCycle').value)      || 0,
+      revType:      document.getElementById('revType').value,
+    };
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  CALCULATION ENGINE — v2
+  //
+  //  QUESTION BEING ANSWERED:
+  //  "If conditions stayed as they are today, how many days until
+  //   the business cannot meet its cash obligations?"
+  //
+  //  STEP 1 — TRUE FREE CASH
+  //  Start with bank balance. This is the only thing that pays bills today.
+  //  Add receivables that will realistically arrive soon (discounted for
+  //  collection risk and timing). Subtract payables that must be paid out.
+  //  Subtract WIP value — cash already spent, not yet invoiced.
+  //
+  //  STEP 2 — EFFECTIVE DAILY NET (adjusted burn)
+  //  Monthly cashflow / 30 = raw daily net.
+  //  The working capital cycle creates an additional drag:
+  //    Cash Gap = max(0, (wipCycle + debtorDays) - creditorDays)
+  //  This gap means for every day of operation you are funding
+  //  cash_gap_days worth of expenses before any cash returns.
+  //  Daily gap drain = daily_expenses × (cash_gap_days / 30)
+  //
+  //  STEP 3 — SURVIVAL DAYS
+  //  If adjusted net is negative: freeCash / |adjustedDailyBurn|
+  //  If adjusted net is positive: freeCash / dailyExpenses
+  //    (i.e. how long fixed costs run on true free cash — even profitable
+  //     businesses can be squeezed by a working capital crunch)
+  //  Cap at 365 days. Never return false infinities.
+  //
+  //  REVENUE VOLATILITY
+  //  Applied as a discount to expected revenue only — not a fudge factor.
+  //  Stable: 0% discount. Moderate: 12%. Volatile: 28%.
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  function computeSurvival(r) {
+    const totalExpenses    = r.fixed + r.variable;
+    const dailyExpenses    = totalExpenses / 30;
+    const dailyRevenue     = r.revenue / 30;
+    const monthlyCashflow  = r.revenue - totalExpenses;
+    const rawDailyNet      = monthlyCashflow / 30;
+
+    // ── Step 1: True Free Cash ──────────────────────────────────────
+    // Receivables: only count what arrives within a realistic near-term
+    // window. We use 45 days as the collection horizon for "usable" cash.
+    // Beyond that, it's too distant to rely on for imminent obligations.
+    // Additional risk discount for very slow payers (>60 day terms).
+    const collectionHorizon   = 45;
+    const collectFraction     = Math.min(1.0, collectionHorizon / Math.max(r.debtorDays, 1));
+    const latePayerDiscount   = r.debtorDays > 60 ? 0.75 : r.debtorDays > 45 ? 0.90 : 1.0;
+    const effectiveReceivables = r.receivables * collectFraction * latePayerDiscount;
+
+    // Payables are a hard committed outflow — full deduction.
+    const committedPayables = r.payables;
+
+    // WIP: cash already spent on unbilled work. It is locked in the job
+    // and unavailable until invoiced AND collected. Full deduction.
+    const wipCashLocked = r.wipValue;
+
+    // Cash tied up permanently in the working capital cycle.
+    // This is informational — it represents cash circulating through
+    // the business that is never "free" as long as the cycle continues.
+    const totalCycleDays  = r.wipCycle + r.debtorDays;
+    const cashTiedInCycle = dailyRevenue * totalCycleDays;
+
+    // Free cash = the cash that can actually be deployed to pay bills
+    const freeCash = r.cash + effectiveReceivables - committedPayables - wipCashLocked;
+
+    // ── Step 2: Effective Daily Net ──────────────────────────────────
+    // Cash gap: days you fund expenses before cash returns
+    const cashGapDays  = Math.max(0, totalCycleDays - r.creditorDays);
+    // Daily drag = proportion of daily expenses tied in the gap cycle
+    // This represents cash that must be pre-funded every cycle
+    const dailyGapDrain = dailyExpenses * (cashGapDays / 30);
+
+    // Revenue volatility discount
+    const volDiscount = { stable: 0.00, moderate: 0.12, volatile: 0.28 }[r.revType] || 0;
+    const revenueHaircut = dailyRevenue * volDiscount;
+
+    // Adjusted net = raw net minus cycle drag minus revenue risk
+    const adjustedDailyNet = rawDailyNet - dailyGapDrain - revenueHaircut;
+
+    // ── Step 3: Survival Days ────────────────────────────────────────
+    let survivalDays;
+
+    if (freeCash <= 0) {
+      // Negative free cash = already technically insolvent on working capital
+      survivalDays = 0;
+    } else if (adjustedDailyNet >= 0) {
+      // Even with cycle drag and revenue risk, net is positive.
+      // Express as: how long could expenses run on free cash if revenue stopped.
+      // This is a genuine stress measure for a healthy business —
+      // it reveals vulnerability to a sudden revenue interruption.
+      survivalDays = Math.min(365, Math.round(freeCash / dailyExpenses));
+    } else {
+      // Burning through free cash — straight division
+      survivalDays = Math.max(0, Math.round(freeCash / Math.abs(adjustedDailyNet)));
+    }
+
+    return {
+      survivalDays,
+      freeCash,
+      totalExpenses,
+      dailyExpenses,
+      dailyRevenue,
+      monthlyCashflow,
+      rawDailyNet,
+      adjustedDailyNet,
+      effectiveReceivables,
+      committedPayables,
+      wipCashLocked,
+      cashTiedInCycle,
+      cashGapDays,
+      dailyGapDrain,
+      revenueHaircut,
+    };
+  }
+
+  function computeScenario(r, revenueMultiplier) {
+    return computeSurvival({ ...r, revenue: r.revenue * revenueMultiplier });
+  }
+
+  // ── Main calculate function ─────────────────────────────────────────────────
+  function calculate() {
+    const r = getInputs();
+
+    if (r.revenue === 0 && r.fixed === 0 && r.cash === 0) {
+      alert('Please enter at least your monthly revenue and expenses to continue.');
+      return;
+    }
+
+    const c = computeSurvival(r);
+    const {
+      survivalDays, freeCash, totalExpenses, dailyExpenses,
+      monthlyCashflow, effectiveReceivables, committedPayables,
+      wipCashLocked, cashTiedInCycle, cashGapDays,
+      dailyGapDrain, revenueHaircut, adjustedDailyNet
+    } = c;
+
+    // ── Risk classification ──────────────────────────────────────────
+    let riskLevel, riskClass, riskPct;
+    if      (survivalDays <=  30) { riskLevel = 'CRITICAL';  riskClass = 'red';   riskPct = 97; }
+    else if (survivalDays <=  60) { riskLevel = 'CRITICAL';  riskClass = 'red';   riskPct = 88; }
+    else if (survivalDays <=  90) { riskLevel = 'HIGH RISK'; riskClass = 'red';   riskPct = 76; }
+    else if (survivalDays <= 120) { riskLevel = 'HIGH RISK'; riskClass = 'red';   riskPct = 64; }
+    else if (survivalDays <= 150) { riskLevel = 'ELEVATED';  riskClass = 'amber'; riskPct = 53; }
+    else if (survivalDays <= 180) { riskLevel = 'ELEVATED';  riskClass = 'amber'; riskPct = 43; }
+    else if (survivalDays <= 240) { riskLevel = 'MODERATE';  riskClass = 'amber'; riskPct = 30; }
+    else                          { riskLevel = 'LOW RISK';  riskClass = 'green'; riskPct = 16; }
+
+    const recType = survivalDays <= 120 ? 'aggressive' : survivalDays <= 210 ? 'strategic' : 'defensive';
+
+    // ── Show results ─────────────────────────────────────────────────
+    const resultsEl = document.getElementById('results');
+    resultsEl.style.display = 'block';
+    setTimeout(() => resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+
+    // Hero
+    document.getElementById('survivalHero').className = 'survival-hero ' + riskClass + '-glow';
+    const dd = document.getElementById('survivalDaysDisplay');
+    dd.textContent = survivalDays;
+    dd.className = 'survival-days ' + riskClass;
+
+    // Risk bar
+    const bar = document.getElementById('riskBarFill');
+    bar.className = 'risk-bar-fill ' + riskClass;
+    setTimeout(() => { bar.style.width = riskPct + '%'; }, 200);
+
+    // Timer colours
+    ['timerDays','timerHours','timerMins','timerSecs'].forEach(id => {
+      document.getElementById(id).className = 'time-digit ' + riskClass;
+    });
+
+    // Urgency message
+    const urgencyMap = {
+      red:   '⚠ Your real cashflow position is under significant stress — this is your actual number, not just your bank balance',
+      amber: '⚡ Your working capital cycle is quietly absorbing cash that your bank balance doesn\'t show',
+      green: '✓ You have real runway — the question is whether you\'re protected if conditions change'
+    };
+    const urgencyEl = document.getElementById('urgencyMsg');
+    urgencyEl.textContent = urgencyMap[riskClass];
+    urgencyEl.style.color = `var(--${riskClass})`;
+
+    // Countdown
+    startCountdown(survivalDays);
+
+    // Deadline date
+    const deadline = new Date(Date.now() + survivalDays * 86400000);
+    const opts = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+    document.getElementById('deadlineDate').innerHTML =
+      'Projected critical threshold: <span>' + deadline.toLocaleDateString('en-AU', opts) + '</span>';
+
+    // ── Working Capital Breakdown ────────────────────────────────────
+    const freeCashColor = freeCash > totalExpenses ? 'pos' : freeCash > 0 ? 'warn' : 'neg';
+    const wipLocked = wipCashLocked > 0 ? `<div class="wc-row-sublabel">Spent on jobs, not yet invoiced</div>` : '';
+    const cycleNote = cashTiedInCycle > 0
+      ? `<div class="wc-row-sublabel">${r.wipCycle + r.debtorDays} day cycle at ${fmt(c.dailyRevenue)}/day — permanently revolving</div>`
+      : '';
+    const credNote = cashGapDays > 0
+      ? `<div class="wc-row-sublabel">You fund ${cashGapDays} days before cash returns (pay in ${r.creditorDays}d, collect in ${r.debtorDays + r.wipCycle}d)</div>`
+      : `<div class="wc-row-sublabel" style="color:var(--green)">Creditor terms cover your collection cycle ✓</div>`;
+
+    document.getElementById('wcRows').innerHTML = `
+      <div class="wc-row">
+        <div class="wc-row-label">Cash in bank (operating account)</div>
+        <div class="wc-row-val neutral">${fmt(r.cash)}</div>
+      </div>
+      <div class="wc-row">
+        <div class="wc-row-label">
+          Receivables — collectible near-term
+          <div class="wc-row-sublabel">Of ${fmt(r.receivables)} outstanding, ${fmt(effectiveReceivables)} arrives within ~45 days after timing &amp; risk discount</div>
+        </div>
+        <div class="wc-row-val pos">+ ${fmt(effectiveReceivables)}</div>
+      </div>
+      <div class="wc-row">
+        <div class="wc-row-label">
+          Payables — committed outflow
+          <div class="wc-row-sublabel">Must be paid to suppliers, no flexibility assumed</div>
+        </div>
+        <div class="wc-row-val neg">− ${fmt(committedPayables)}</div>
+      </div>
+      ${wipCashLocked > 0 ? `
+      <div class="wc-row">
+        <div class="wc-row-label">
+          WIP — cash already spent, not yet invoiced
+          ${wipLocked}
+        </div>
+        <div class="wc-row-val neg">− ${fmt(wipCashLocked)}</div>
+      </div>` : ''}
+      ${cashTiedInCycle > 0 ? `
+      <div class="wc-row">
+        <div class="wc-row-label">
+          Cash locked in working capital cycle
+          ${cycleNote}
+        </div>
+        <div class="wc-row-val warn">≈ ${fmt(cashTiedInCycle)}</div>
+      </div>` : ''}
+      ${cashGapDays > 0 || r.creditorDays > 0 ? `
+      <div class="wc-row">
+        <div class="wc-row-label">
+          Cash/collection timing gap
+          ${credNote}
+        </div>
+        <div class="wc-row-val ${cashGapDays > 20 ? 'neg' : cashGapDays > 0 ? 'warn' : 'pos'}">${cashGapDays} days</div>
+      </div>` : ''}
+      <div class="wc-row">
+        <div class="wc-row-label wc-total-label">True Free Cash Available</div>
+        <div class="wc-row-val ${freeCashColor} wc-total-val">${fmt(freeCash)}</div>
+      </div>
+    `;
+
+    // ── Key Metrics ──────────────────────────────────────────────────
+    const cfColor    = monthlyCashflow >= 0 ? 'pos' : 'neg';
+    const runwayMths = (survivalDays / 30).toFixed(1);
+    const expRatio   = r.revenue > 0 ? ((totalExpenses / r.revenue) * 100).toFixed(0) : 'N/A';
+    const expColor   = parseInt(expRatio) <= 75 ? 'pos' : parseInt(expRatio) <= 90 ? 'warn' : 'neg';
+    const gapColor   = cashGapDays === 0 ? 'pos' : cashGapDays <= 15 ? 'warn' : 'neg';
+
+    document.getElementById('metricsGrid').innerHTML = `
+      <div class="metric">
+        <div class="metric-label">Monthly Net Cashflow</div>
+        <div class="metric-value ${cfColor}">${fmt(monthlyCashflow)}</div>
+        <div class="metric-context">Revenue minus all expenses</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Daily Burn Rate</div>
+        <div class="metric-value warn">${fmt(dailyExpenses)}</div>
+        <div class="metric-context">Cash out per day (fixed + variable)</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">True Free Cash</div>
+        <div class="metric-value ${freeCashColor}">${fmt(freeCash)}</div>
+        <div class="metric-context">After WIP, payables &amp; receivable timing</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Cash / Collect Gap</div>
+        <div class="metric-value ${gapColor}">${cashGapDays} days</div>
+        <div class="metric-context">Days you fund before cash arrives</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Expense Ratio</div>
+        <div class="metric-value ${expColor}">${expRatio}%</div>
+        <div class="metric-context">Total costs as % of revenue</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Risk Level</div>
+        <div class="metric-value ${riskClass}">${riskLevel}</div>
+        <div class="metric-context">Cashflow resilience rating</div>
+      </div>
+    `;
+
+    // ── Stress Scenarios ─────────────────────────────────────────────
+    const scenarios = [
+      { label: 'Revenue −20%', pct: 0.80, note: 'One lost client or quiet month' },
+      { label: 'Revenue −35%', pct: 0.65, note: 'Seasonal dip or delayed tender' },
+      { label: 'Revenue −50%', pct: 0.50, note: 'Major disruption or key account exit' },
+    ];
+    document.getElementById('scenarioCards').innerHTML = scenarios.map(s => {
+      const sc  = computeScenario(r, s.pct);
+      const d   = sc.survivalDays;
+      const col = d <= 60 ? 'red' : d <= 150 ? 'amber' : 'green';
+      return `
+        <div class="scenario-card">
+          <div class="scenario-label">${s.label}</div>
+          <div class="scenario-days" style="color:var(--${col})">${d}</div>
+          <div class="scenario-note">${d} days<br>${s.note}</div>
+        </div>`;
+    }).join('');
+
+    // ── Recommendation ───────────────────────────────────────────────
+    const gapStr   = `${cashGapDays} day${cashGapDays !== 1 ? 's' : ''}`;
+    const freeCashStr = fmt(freeCash);
+    const dailyBurnStr = fmt(dailyExpenses);
+
+    const recs = {
+      defensive: {
+        cls: 'defensive',
+        badge: '🛡 Defensive Position',
+        headline: 'Solid Runway — But Your Free Cash Is Smaller Than Your Bank Balance Suggests',
+        body: `Your working capital position is reasonable, but the breakdown above shows how quickly the picture changes once WIP, payables, and receivable timing are applied to your bank balance. <strong>Your true free cash is ${freeCashStr}</strong> — not your bank statement figure.<br><br>A pre-approved business line of credit sits dormant at zero cost until you need it. It protects against the gap between completing work and getting paid, a slow revenue month, or an unexpected expense — without requiring you to be in distress to access it.`,
+        insight: `<strong>The best time to arrange finance is when your numbers look exactly like this.</strong> Lenders approve based on current performance. Your ${gapStr} working capital gap will grow proportionally as your revenue grows — it's worth understanding your options before that gap becomes a constraint.`
+      },
+      strategic: {
+        cls: 'strategic',
+        badge: '⚡ Strategic Position',
+        headline: 'Your Working Capital Cycle Is Absorbing More Cash Than Most Owners Realise',
+        body: `Your true free cash of <strong>${freeCashStr}</strong> against a daily burn of <strong>${dailyBurnStr}</strong> leaves a moderate but real buffer. The stress scenarios reveal the vulnerability: a single slow month or delayed payment can compress this quickly.<br><br>A business line of credit used strategically closes the gap: bridge the ${gapStr} between paying suppliers and collecting from customers, smooth seasonal dips, and keep operations funded without touching reserves.`,
+        insight: `<strong>The strategic reality on business lending:</strong> Finance arranged when your position looks like this — stable enough, but clearly operational — attracts better terms and higher limits than finance arranged under visible pressure. Your window is now.`
+      },
+      aggressive: {
+        cls: 'aggressive',
+        badge: '🚨 Immediate Attention Required',
+        headline: 'Your Business Has Critical Cashflow Exposure Based on Real Numbers',
+        body: `After accounting for your payables, locked WIP, receivable timing, and your working capital cycle, your <strong>true free cash is ${freeCashStr}</strong> against ${dailyBurnStr}/day in expenses. This is not a profitability problem — it is a cash availability problem.<br><br>Many businesses that close are profitable on paper. The failure point is always cash: the inability to pay wages, suppliers, or obligations when they fall due. <strong>Your survival window is ${survivalDays} days under current conditions.</strong><br><br>Every week of delay narrows your options — because lenders look at trends, not just snapshots. A business visibly under pressure is a much harder approval than one that acts early.`,
+        insight: `<strong>The hard truth about business lending:</strong> Banks don't lend to businesses that look like they're struggling. They lend to businesses that look like they don't need it. Your window to secure coverage on favourable terms is right now — not next quarter.`
+      }
+    };
+
+    const rec = recs[recType];
+    document.getElementById('recCard').innerHTML = `
+      <div class="rec-card ${rec.cls}">
+        <div class="rec-badge ${rec.cls}">${rec.badge}</div>
+        <div class="rec-headline">${rec.headline}</div>
+        <div class="rec-body">${rec.body}</div>
+        <div class="insight-box">${rec.insight}</div>
+      </div>`;
+
+    // ── CTA ──────────────────────────────────────────────────────────
+    const ctaH = {
+      aggressive: 'Your Window Is Closing — This Is the Conversation That Matters',
+      strategic:  'Smart Businesses Lock In Their Buffer Before They Need It',
+      defensive:  "You're In a Strong Position — Let's Keep It That Way"
+    };
+    const ctaS = {
+      aggressive: `With <strong>${survivalDays} days of true runway</strong> and <strong>${freeCashStr}</strong> in free cash against your obligations, now is exactly the moment to understand what coverage looks like — while your numbers still tell a good story.`,
+      strategic:  `Your true free cash is <strong>${freeCashStr}</strong> against a daily burn of <strong>${dailyBurnStr}</strong>. A 20-minute conversation could mean a pre-approved facility is ready before you ever need to reach for it.`,
+      defensive:  `Your free cash position is solid at <strong>${freeCashStr}</strong>. Securing a credit facility now locks in access to capital at your strongest point — and costs nothing unless you draw on it.`
+    };
+    document.getElementById('ctaHeadline').textContent = ctaH[recType];
+    document.getElementById('ctaSub').innerHTML = ctaS[recType];
+  }
+
+  // ── Countdown timer ─────────────────────────────────────────────────────────
+  function startCountdown(days) {
+    if (countdownInterval) clearInterval(countdownInterval);
+    const target = Date.now() + days * 86400000;
+
+    function tick() {
+      const rem = target - Date.now();
+      if (rem <= 0) {
+        clearInterval(countdownInterval);
+        ['timerDays','timerHours','timerMins','timerSecs'].forEach(id => {
+          document.getElementById(id).textContent = id === 'timerDays' ? '000' : '00';
+        });
+        return;
+      }
+      const d = Math.floor(rem / 86400000);
+      const h = Math.floor((rem % 86400000) / 3600000);
+      const m = Math.floor((rem % 3600000)  / 60000);
+      const s = Math.floor((rem % 60000)    / 1000);
+      document.getElementById('timerDays').textContent  = String(d).padStart(3, '0');
+      document.getElementById('timerHours').textContent = String(h).padStart(2, '0');
+      document.getElementById('timerMins').textContent  = String(m).padStart(2, '0');
+      document.getElementById('timerSecs').textContent  = String(s).padStart(2, '0');
+    }
+    tick();
+    countdownInterval = setInterval(tick, 1000);
+  }
+</script>
+</body>
+</html>
